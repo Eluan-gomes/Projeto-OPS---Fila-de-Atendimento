@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>OPS // Central de Atendimento</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d0f11;--surface:#141618;--surface2:#1b1d20;--surface3:#22262a;
+  --border:#262a2e;--border2:#323840;--border3:#404850;
+  --text:#e2e6ea;--muted:#6b7480;--hint:#444c55;
+  --accent:#e8a838;--accent-dim:#3a2808;--accent-mid:#7a5010;
+  --red:#e05252;--red-dim:#2d1010;--red-mid:#6a2020;
+  --green:#4ec47a;--green-dim:#0e2a1a;--green-mid:#1e5030;
+  --blue:#5296e0;--blue-dim:#0e1e38;--blue-mid:#1c3a70;
+  --orange:#e07840;--orange-dim:#2d1808;
+  --mono:'JetBrains Mono',monospace;
+  --display:'Syne',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:13px;min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden}
+
+/* ── TOPBAR ── */
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);height:50px;display:flex;align-items:center;padding:0 20px;gap:16px;position:sticky;top:0;z-index:100;flex-shrink:0}
+.logo{font-family:var(--display);font-weight:800;font-size:17px;color:var(--accent);white-space:nowrap}
+.logo span{color:var(--muted);font-weight:400}
+.nav{display:flex;gap:2px;flex:1;margin:0 16px}
+.nav-btn{background:transparent;border:none;color:var(--muted);font-family:var(--mono);font-size:11px;letter-spacing:1px;padding:6px 12px;border-radius:3px;cursor:pointer;transition:all .15s;text-transform:uppercase;white-space:nowrap}
+.nav-btn:hover{color:var(--text);background:var(--surface2)}
+.nav-btn.active{color:var(--accent);background:var(--accent-dim);border:1px solid var(--accent-mid)}
+.topbar-right{display:flex;gap:12px;align-items:center;margin-left:auto}
+.topbar-date{color:var(--text);font-size:11px}
+.topbar-time{color:var(--muted);font-size:11px;letter-spacing:1px}
+.badge-nav{background:var(--red-dim);border:1px solid var(--red-mid);color:var(--red);font-size:10px;padding:1px 5px;border-radius:2px;margin-left:4px;vertical-align:middle}
+
+/* ── SCREENS ── */
+.screen{display:none;flex:1;flex-direction:column;min-height:0}
+.screen.active{display:flex}
+
+/* ── PAGE HEADER ── */
+.page-header{padding:20px 24px 16px;border-bottom:1px solid var(--border);background:var(--surface);display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-shrink:0}
+.page-title{font-family:var(--display);font-size:22px;font-weight:800;letter-spacing:-0.5px;line-height:1}
+.page-sub{font-size:11px;color:var(--muted);margin-top:4px;letter-spacing:0.5px}
+.page-actions{display:flex;gap:8px;align-items:center}
+
+/* ── TOOLBAR ── */
+.toolbar{padding:10px 16px;border-bottom:1px solid var(--border);background:var(--surface2);display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex-shrink:0}
+
+/* ── INPUTS ── */
+input[type=text],input[type=date],textarea,select{
+  background:var(--surface3);border:1px solid var(--border2);color:var(--text);
+  font-family:var(--mono);font-size:12px;padding:7px 10px;border-radius:3px;outline:none;transition:border .15s
+}
+input[type=text]:focus,textarea:focus,select:focus,input[type=date]:focus{border-color:var(--accent)}
+input[type=text]{min-width:0}
+select{cursor:pointer}
+select option{background:var(--surface3)}
+textarea{resize:vertical;line-height:1.6;width:100%}
+input[type=date]{color-scheme:dark}
+
+/* ── BUTTONS ── */
+button,a.btn{
+  background:var(--accent-dim);border:1px solid var(--accent-mid);color:var(--accent);
+  font-family:var(--mono);font-size:12px;font-weight:500;padding:7px 14px;border-radius:3px;
+  cursor:pointer;transition:all .15s;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:5px
+}
+button:hover,a.btn:hover{background:var(--accent);color:#0d0f11;border-color:var(--accent)}
+.btn-ghost{background:transparent;border-color:var(--border2);color:var(--muted);padding:5px 10px;font-size:11px}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-dim)}
+.btn-danger{background:var(--red-dim);border-color:var(--red-mid);color:var(--red)}
+.btn-danger:hover{background:var(--red);color:#0d0f11;border-color:var(--red)}
+.btn-success{background:var(--green-dim);border-color:var(--green-mid);color:var(--green)}
+.btn-success:hover{background:var(--green);color:#0d0f11;border-color:var(--green)}
+.btn-blue{background:var(--blue-dim);border-color:var(--blue-mid);color:var(--blue)}
+.btn-blue:hover{background:var(--blue);color:#0d0f11;border-color:var(--blue)}
+.btn-sm{padding:4px 8px;font-size:11px}
+.btn-icon{padding:5px 8px;font-size:13px;line-height:1}
+
+/* ── TAGS / PILLS ── */
+.tag{display:inline-flex;align-items:center;font-size:10px;padding:2px 7px;border-radius:2px;letter-spacing:0.5px;font-weight:500;white-space:nowrap}
+.tag-atrasado{background:#3d1a00;border:1px solid #7a3800;color:#ff8c40}
+.tag-pendente{background:var(--surface3);border:1px solid var(--border2);color:var(--muted)}
+.tag-em_atendimento{background:var(--blue-dim);border:1px solid var(--blue-mid);color:var(--blue)}
+.tag-concluido{background:var(--green-dim);border:1px solid var(--green-mid);color:var(--green)}
+.tag-alta{background:var(--red-dim);border:1px solid var(--red-mid);color:var(--red)}
+.tag-normal{background:var(--surface3);border:1px solid var(--border2);color:var(--muted)}
+.tag-baixa{background:var(--green-dim);border:1px solid var(--green-mid);color:var(--green)}
+
+/* ── QUEUE LIST ── */
+.queue-body{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+.queue-body::-webkit-scrollbar{width:4px}
+.queue-body::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+.queue-section-label{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--hint);padding:4px 2px 2px;margin-top:4px;display:flex;align-items:center;gap:8px}
+.queue-section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ── TICKET CARD ── */
+.ticket{
+  background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--hint);
+  border-radius:3px;padding:12px 14px;transition:border-color .15s;position:relative
+}
+.ticket:hover{border-color:var(--border2)}
+.ticket.atrasado{border-left-color:#ff8c40;background:#110d08}
+.ticket.em_atendimento{border-left-color:var(--blue);background:#0a111e}
+.ticket.concluido{border-left-color:var(--green);opacity:.55}
+
+.ticket-top{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px}
+.ticket-num{font-size:11px;color:var(--muted);white-space:nowrap;padding-top:1px;flex-shrink:0}
+.ticket-content{flex:1;min-width:0}
+.ticket-id{font-size:11px;color:var(--accent);font-weight:500;margin-bottom:3px}
+.ticket-title{font-size:13px;color:var(--text);font-weight:500;line-height:1.4;word-break:break-word}
+.ticket-desc{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.5}
+.ticket-actions{display:flex;gap:4px;flex-shrink:0}
+.ticket-meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ticket-ts{font-size:10px;color:var(--hint);margin-left:auto}
+
+.pos-badge{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:2px;font-size:11px;font-weight:700;background:var(--surface3);color:var(--muted);flex-shrink:0}
+.pos-badge.atrasado-pos{background:#3d1a00;color:#ff8c40}
+.pos-badge.active-pos{background:var(--accent-dim);color:var(--accent)}
+
+/* ── STATUS SELECT ── */
+.status-sel{background:var(--surface2);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:11px;padding:3px 6px;border-radius:2px;cursor:pointer}
+
+/* ── EMPTY STATE ── */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;color:var(--hint);gap:10px;text-align:center}
+.empty-glyph{font-family:var(--mono);font-size:32px;opacity:.3}
+
+/* ── STATUSBAR ── */
+.statusbar{background:var(--surface);border-top:1px solid var(--border);padding:7px 20px;display:flex;gap:20px;font-size:11px;color:var(--muted);flex-shrink:0}
+.sb-stat{display:flex;gap:5px}
+.sb-val{color:var(--text);font-weight:500}
+
+/* ── TASKS ── */
+.tasks-body{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:6px}
+.task{background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:10px 12px;display:flex;align-items:flex-start;gap:10px;transition:opacity .15s}
+.task.done{opacity:.45}
+.task.done .task-text{text-decoration:line-through;color:var(--muted)}
+.task-body{flex:1;min-width:0}
+.task-text{font-size:13px;color:var(--text);line-height:1.5;word-break:break-word}
+.task-meta{display:flex;gap:6px;margin-top:5px}
+input[type=checkbox]{appearance:none;width:15px;height:15px;border:1px solid var(--border2);border-radius:2px;background:var(--surface2);cursor:pointer;position:relative;transition:all .15s;flex-shrink:0}
+input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}
+input[type=checkbox]:checked::after{content:'';position:absolute;left:3px;top:1px;width:5px;height:8px;border:2px solid #0d0f11;border-top:none;border-left:none;transform:rotate(45deg)}
+
+/* ── NOTAS ── */
+.notas-body{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+.nota{background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:12px 14px}
+.nota-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.nota-ts{color:var(--muted);font-size:10px;letter-spacing:0.5px}
+.nota-text{color:var(--text);font-size:12px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+
+/* ── HISTORICO ── */
+.hist-body{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:6px}
+.hist-card{background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:10px 14px;display:flex;gap:12px;align-items:flex-start}
+.hist-date{font-size:10px;color:var(--muted);white-space:nowrap;padding-top:2px;min-width:80px}
+.hist-body-text{flex:1;min-width:0}
+.hist-id{font-size:11px;color:var(--accent);margin-bottom:2px}
+.hist-title{font-size:13px;color:var(--text)}
+
+/* ── MODAL ── */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:200;align-items:center;justify-content:center;padding:20px}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:4px;width:500px;max-width:100%;padding:22px;display:flex;flex-direction:column;gap:14px;max-height:90vh;overflow-y:auto}
+.modal-title{font-family:var(--display);font-size:17px;font-weight:800;color:var(--accent)}
+.modal-row{display:flex;gap:8px}
+.modal-row>*{flex:1}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
+.field-label{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px}
+
+/* ── PRINT ── */
+@media print{
+  .topbar,.toolbar,.page-actions,.ticket-actions,.nav,.statusbar{display:none!important}
+  body{background:#fff;color:#000}
+  .ticket{border:1px solid #ccc;border-left:3px solid #888;background:#fff;page-break-inside:avoid}
+  .ticket.concluido{opacity:1}
+  .print-header{display:block!important}
+}
+.print-header{display:none;font-family:var(--display);font-size:20px;font-weight:800;padding:16px 0 8px;border-bottom:2px solid #000;margin-bottom:16px}
+
+/* ── DIVIDERS ── */
+.divider{height:1px;background:var(--border);margin:4px 0}
+
+@media(max-width:700px){
+  .nav-btn{font-size:10px;padding:5px 8px;letter-spacing:0.5px}
+  .page-header{flex-direction:column;align-items:flex-start}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ TOPBAR ══ -->
+<div class="topbar">
+  <div class="logo">OPS<span> //</span></div>
+  <nav class="nav">
+    <button class="nav-btn active" onclick="goTo('fila')">&#9632; Fila<span class="badge-nav" id="badge-atrasados" style="display:none"></span></button>
+    <button class="nav-btn" onclick="goTo('tarefas')">&#9633; Tarefas</button>
+    <button class="nav-btn" onclick="goTo('notas')">&#9633; Anotações</button>
+    <button class="nav-btn" onclick="goTo('historico')">&#9633; Histórico</button>
+  </nav>
+  <div class="topbar-right">
+    <span class="topbar-date" id="top-date"></span>
+    <span class="topbar-time" id="top-time"></span>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════ -->
+<!--         TELA: FILA               -->
+<!-- ══════════════════════════════════ -->
+<div class="screen active" id="screen-fila">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Fila do Dia</div>
+      <div class="page-sub" id="fila-sub">Carregando...</div>
+    </div>
+    <div class="page-actions">
+      <button class="btn-ghost btn-sm" onclick="window.print()">&#9112; Imprimir fila</button>
+      <button onclick="openTicketModal()">+ Adicionar chamado</button>
+    </div>
+  </div>
+
+  <!-- Print header (visible only on print) -->
+  <div class="print-header" id="print-header"></div>
+
+  <div class="toolbar">
+    <span style="font-size:11px;color:var(--muted);">Filtrar:</span>
+    <select id="filter-status" onchange="renderFila()">
+      <option value="all">Todos</option>
+      <option value="atrasado">Atrasados</option>
+      <option value="pendente">Pendentes</option>
+      <option value="em_atendimento">Em atendimento</option>
+      <option value="concluido">Concluídos</option>
+    </select>
+    <select id="filter-prior" onchange="renderFila()">
+      <option value="all">Todas prioridades</option>
+      <option value="alta">Alta</option>
+      <option value="normal">Normal</option>
+      <option value="baixa">Baixa</option>
+    </select>
+    <span style="flex:1"></span>
+    <button class="btn-ghost btn-sm" onclick="if(confirm('Concluir todos os pendentes?'))concludeAll()">Concluir todos</button>
+  </div>
+
+  <div class="queue-body" id="fila-list"></div>
+
+  <div class="statusbar" id="fila-statusbar"></div>
+</div>
+
+<!-- ══════════════════════════════════ -->
+<!--        TELA: TAREFAS             -->
+<!-- ══════════════════════════════════ -->
+<div class="screen" id="screen-tarefas">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Tarefas</div>
+      <div class="page-sub">Lista de afazeres do dia</div>
+    </div>
+  </div>
+  <div class="toolbar">
+    <input type="text" id="task-input" placeholder="Nova tarefa..." style="flex:1;" onkeydown="if(event.key==='Enter')addTask()"/>
+    <select id="task-cat">
+      <option value="geral">geral</option>
+      <option value="suporte">suporte</option>
+      <option value="estudo">estudo</option>
+      <option value="pessoal">pessoal</option>
+    </select>
+    <button onclick="addTask()">+ Adicionar</button>
+    <span style="flex:1"></span>
+    <button class="btn-ghost btn-sm" onclick="clearDoneTasks()">Limpar concluídas</button>
+  </div>
+  <div class="tasks-body" id="task-list"></div>
+  <div class="statusbar" id="task-statusbar"></div>
+</div>
+
+<!-- ══════════════════════════════════ -->
+<!--       TELA: ANOTAÇÕES            -->
+<!-- ══════════════════════════════════ -->
+<div class="screen" id="screen-notas">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Anotações</div>
+      <div class="page-sub">Notas rápidas e registros</div>
+    </div>
+  </div>
+  <div class="toolbar" style="flex-direction:column;align-items:stretch;gap:8px">
+    <textarea id="nota-input" rows="3" placeholder="Nova anotação... (Ctrl+Enter para salvar)"></textarea>
+    <div style="display:flex;justify-content:flex-end">
+      <button onclick="addNota()">Salvar anotação</button>
+    </div>
+  </div>
+  <div class="notas-body" id="nota-list"></div>
+  <div class="statusbar" id="nota-statusbar"></div>
+</div>
+
+<!-- ══════════════════════════════════ -->
+<!--       TELA: HISTÓRICO            -->
+<!-- ══════════════════════════════════ -->
+<div class="screen" id="screen-historico">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Histórico</div>
+      <div class="page-sub">Todos os chamados registrados</div>
+    </div>
+    <div class="page-actions">
+      <button class="btn-ghost btn-sm btn-danger" onclick="if(confirm('Limpar TODO o histórico? Esta ação é irreversível.'))clearHistory()">&#9746; Limpar histórico</button>
+    </div>
+  </div>
+  <div class="toolbar">
+    <input type="text" id="hist-search" placeholder="Buscar por ID ou título..." style="flex:1;" oninput="renderHistorico()"/>
+    <input type="date" id="hist-date" onchange="renderHistorico()"/>
+    <button class="btn-ghost btn-sm" onclick="document.getElementById('hist-search').value='';document.getElementById('hist-date').value='';renderHistorico()">Limpar filtros</button>
+  </div>
+  <div class="hist-body" id="hist-list"></div>
+  <div class="statusbar" id="hist-statusbar"></div>
+</div>
+
+<!-- ══ MODAL: NOVO CHAMADO ══ -->
+<div class="overlay" id="modal-ticket">
+  <div class="modal">
+    <div class="modal-title">// Novo Chamado</div>
+
+    <div>
+      <div class="field-label">ID do sistema *</div>
+      <input type="text" id="m-sysid" placeholder="ex: CHM-1234 ou #4521" style="width:100%;font-size:14px;letter-spacing:1px;"/>
+    </div>
+
+    <div>
+      <div class="field-label">Título *</div>
+      <input type="text" id="m-title" placeholder="Descreva o problema ou solicitação..." style="width:100%"/>
+    </div>
+
+    <div>
+      <div class="field-label">Descrição</div>
+      <textarea id="m-desc" rows="3" placeholder="Detalhes adicionais, passos, usuário afetado..."></textarea>
+    </div>
+
+    <div class="modal-row">
+      <div>
+        <div class="field-label">Prioridade</div>
+        <select id="m-prior" style="width:100%">
+          <option value="normal">Normal</option>
+          <option value="alta">Alta</option>
+          <option value="baixa">Baixa</option>
+        </select>
+      </div>
+      <div>
+        <div class="field-label">Status inicial</div>
+        <select id="m-status" style="width:100%">
+          <option value="pendente">Pendente</option>
+          <option value="em_atendimento">Em atendimento</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="closeModal('modal-ticket')">Cancelar</button>
+      <button onclick="saveTicket()">Adicionar à fila</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: VER CHAMADO ══ -->
+<div class="overlay" id="modal-view">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+      <div>
+        <div class="field-label">ID do sistema</div>
+        <div style="font-size:18px;font-weight:700;color:var(--accent);letter-spacing:1px" id="v-sysid"></div>
+      </div>
+      <button class="btn-ghost btn-icon" onclick="closeModal('modal-view')">&#10005;</button>
+    </div>
+    <div>
+      <div class="field-label">Título</div>
+      <div style="font-size:15px;font-weight:500;color:var(--text)" id="v-title"></div>
+    </div>
+    <div id="v-desc-wrap" style="display:none">
+      <div class="field-label">Descrição</div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.7;white-space:pre-wrap" id="v-desc"></div>
+    </div>
+    <div class="modal-row">
+      <div><div class="field-label">Prioridade</div><div id="v-prior"></div></div>
+      <div><div class="field-label">Status</div><div id="v-status"></div></div>
+    </div>
+    <div class="modal-row" style="font-size:11px;color:var(--muted)">
+      <div><div class="field-label">Criado em</div><div id="v-created"></div></div>
+      <div><div class="field-label">Data na fila</div><div id="v-queue-date"></div></div>
+    </div>
+    <div id="v-atrasado-warn" style="display:none;background:#3d1a00;border:1px solid #7a3800;border-radius:3px;padding:8px 12px;font-size:11px;color:#ff8c40">
+      &#9650; Chamado atrasado — foi carregado de um dia anterior e está no topo da fila.
+    </div>
+    <div class="modal-actions">
+      <button class="btn-ghost btn-danger btn-sm" id="v-delete" onclick="">&#9746; Excluir</button>
+      <span style="flex:1"></span>
+      <button class="btn-ghost" onclick="closeModal('modal-view')">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════════════
+const esc = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const uid  = () => Math.random().toString(36).slice(2,9);
+const today = () => new Date().toISOString().slice(0,10);
+
+function fmtDate(iso){
+  return new Date(iso+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
+}
+function fmtTs(iso){
+  const d = new Date(iso);
+  return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+}
+
+// ═══════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════
+let chamados = JSON.parse(localStorage.getItem('ops2_chamados') || '[]');
+let tarefas  = JSON.parse(localStorage.getItem('ops2_tarefas')  || '[]');
+let notas    = JSON.parse(localStorage.getItem('ops2_notas')    || '[]');
+
+function persist(){
+  localStorage.setItem('ops2_chamados', JSON.stringify(chamados));
+  localStorage.setItem('ops2_tarefas',  JSON.stringify(tarefas));
+  localStorage.setItem('ops2_notas',    JSON.stringify(notas));
+}
+
+// ═══════════════════════════════════════════════
+//  CARRY-FORWARD — executa ao iniciar
+//  Chamados não concluídos de dias anteriores
+//  são marcados como "atrasado" e sobem para
+//  o topo da fila de hoje
+// ═══════════════════════════════════════════════
+function runCarryForward(){
+  const t = today();
+  let carried = 0;
+  chamados.forEach(c => {
+    if(c.dataFila < t && c.status !== 'concluido'){
+      c.atrasado   = true;
+      c.dataFila   = t;
+      c.carryTs    = new Date().toISOString();
+      carried++;
+    }
+  });
+  if(carried > 0){ persist(); }
+  return carried;
+}
+
+// ═══════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════
+let currentScreen = 'fila';
+function goTo(id){
+  currentScreen = id;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  const btns = document.querySelectorAll('.nav-btn');
+  const idx  = ['fila','tarefas','notas','historico'].indexOf(id);
+  if(btns[idx]) btns[idx].classList.add('active');
+  renderAll();
+}
+
+// ═══════════════════════════════════════════════
+//  CLOCK
+// ═══════════════════════════════════════════════
+function tick(){
+  const now = new Date();
+  document.getElementById('top-time').textContent =
+    now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  document.getElementById('top-date').textContent =
+    now.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'}).toUpperCase();
+}
+tick(); setInterval(tick,1000);
+
+// ═══════════════════════════════════════════════
+//  FILA DE ATENDIMENTO
+// ═══════════════════════════════════════════════
+function openTicketModal(){
+  document.getElementById('modal-ticket').classList.add('open');
+  setTimeout(()=>document.getElementById('m-sysid').focus(),50);
+}
+
+function saveTicket(){
+  const sysid = document.getElementById('m-sysid').value.trim();
+  const title  = document.getElementById('m-title').value.trim();
+  if(!sysid){ document.getElementById('m-sysid').focus(); return; }
+  if(!title){ document.getElementById('m-title').focus(); return; }
+
+  const t = today();
+  const todayTickets = chamados.filter(c=>c.dataFila===t && !c.atrasado);
+  const maxOrdem = todayTickets.reduce((m,c)=>Math.max(m,c.ordem||0),0);
+
+  const ticket = {
+    id:        uid(),
+    sysid,
+    title,
+    desc:      document.getElementById('m-desc').value.trim(),
+    prioridade:document.getElementById('m-prior').value,
+    status:    document.getElementById('m-status').value,
+    atrasado:  false,
+    dataFila:  t,
+    dataCriacao:new Date().toISOString(),
+    ordem:     maxOrdem + 1
+  };
+  chamados.push(ticket);
+  persist();
+  closeModal('modal-ticket');
+  clearModalTicket();
+  renderFila();
+}
+
+function clearModalTicket(){
+  ['m-sysid','m-title','m-desc'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('m-prior').value='normal';
+  document.getElementById('m-status').value='pendente';
+}
+
+function deleteTicket(id){
+  chamados = chamados.filter(c=>c.id!==id);
+  persist();
+  closeModal('modal-view');
+  renderFila();
+  renderHistorico();
+}
+
+function updateTicketStatus(id, val){
+  const c = chamados.find(c=>c.id===id);
+  if(!c) return;
+  c.status = val;
+  if(val==='concluido') c.concluidoTs = new Date().toISOString();
+  persist();
+  renderFila();
+}
+
+function moveTicket(id, dir){
+  const t = today();
+  const todayList = chamados
+    .filter(c=>c.dataFila===t)
+    .sort(sortFn);
+  const idx = todayList.findIndex(c=>c.id===id);
+  const swapIdx = idx + dir;
+  if(swapIdx < 0 || swapIdx >= todayList.length) return;
+  const a = todayList[idx];
+  const b = todayList[swapIdx];
+  const tmpOrdem = a.ordem;
+  a.ordem = b.ordem;
+  b.ordem = tmpOrdem;
+  // also swap atrasado positioning
+  persist();
+  renderFila();
+}
+
+function concludeAll(){
+  const t = today();
+  chamados.filter(c=>c.dataFila===t && c.status!=='concluido').forEach(c=>{
+    c.status='concluido';
+    c.concluidoTs=new Date().toISOString();
+  });
+  persist(); renderFila();
+}
+
+function clearHistory(){
+  chamados=[];
+  persist();
+  renderFila();
+  renderHistorico();
+}
+
+function sortFn(a,b){
+  // atrasados first (oldest atrasado first), then by ordem
+  if(a.atrasado && !b.atrasado) return -1;
+  if(!a.atrasado && b.atrasado) return 1;
+  if(a.atrasado && b.atrasado){
+    return new Date(a.dataCriacao)-new Date(b.dataCriacao);
+  }
+  // among non-atrasados: pendente/em_atendimento before concluido
+  const statusRank={pendente:0,em_atendimento:1,concluido:2};
+  const rs = (statusRank[a.status]||0)-(statusRank[b.status]||0);
+  if(rs!==0) return rs;
+  return (a.ordem||0)-(b.ordem||0);
+}
+
+function renderFila(){
+  const t = today();
+  const list = document.getElementById('fila-list');
+  const filterStatus = document.getElementById('filter-status').value;
+  const filterPrior  = document.getElementById('filter-prior').value;
+
+  // today's + any carried forward (already updated to today)
+  let tickets = chamados.filter(c=>c.dataFila===t).sort(sortFn);
+
+  // apply filters
+  if(filterStatus !== 'all'){
+    if(filterStatus === 'atrasado') tickets = tickets.filter(c=>c.atrasado);
+    else tickets = tickets.filter(c=>c.status===filterStatus);
+  }
+  if(filterPrior !== 'all') tickets = tickets.filter(c=>c.prioridade===filterPrior);
+
+  // stats
+  const all = chamados.filter(c=>c.dataFila===t);
+  const atrasados   = all.filter(c=>c.atrasado).length;
+  const emAnd       = all.filter(c=>c.status==='em_atendimento').length;
+  const pendentes   = all.filter(c=>c.status==='pendente').length;
+  const concluidos  = all.filter(c=>c.status==='concluido').length;
+
+  document.getElementById('fila-sub').textContent =
+    fmtDate(t) + ' · ' + all.length + ' chamado' + (all.length!==1?'s':'') + ' na fila';
+
+  // nav badge
+  const badgeEl = document.getElementById('badge-atrasados');
+  if(atrasados>0){badgeEl.textContent=atrasados;badgeEl.style.display='';}
+  else badgeEl.style.display='none';
+
+  // print header
+  document.getElementById('print-header').textContent =
+    'Fila de Atendimento — ' + new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+
+  // statusbar
+  document.getElementById('fila-statusbar').innerHTML=`
+    <span class="sb-stat">Atrasados <span class="sb-val" style="color:${atrasados>0?'#ff8c40':'var(--text)'}">${atrasados}</span></span>
+    <span class="sb-stat">Pendentes <span class="sb-val">${pendentes}</span></span>
+    <span class="sb-stat">Em atendimento <span class="sb-val" style="color:var(--blue)">${emAnd}</span></span>
+    <span class="sb-stat">Concluídos <span class="sb-val" style="color:var(--green)">${concluidos}</span></span>
+    <span class="sb-stat">Total <span class="sb-val">${all.length}</span></span>
+  `;
+
+  if(!tickets.length){
+    list.innerHTML=`<div class="empty"><div class="empty-glyph">[:::]</div><div>Nenhum chamado${filterStatus!=='all'?' com este filtro':' na fila de hoje'}</div>${filterStatus==='all'?'<button onclick="openTicketModal()" style="margin-top:8px">+ Adicionar chamado</button>':''}</div>`;
+    return;
+  }
+
+  // render sections
+  const atrasadosList = tickets.filter(c=>c.atrasado);
+  const ativosList    = tickets.filter(c=>!c.atrasado && c.status!=='concluido');
+  const concluidosList= tickets.filter(c=>!c.atrasado && c.status==='concluido');
+
+  let html = '';
+  let pos = 1;
+
+  if(atrasadosList.length){
+    html += `<div class="queue-section-label" style="color:#ff8c40">&#9650; Atrasados (${atrasadosList.length})</div>`;
+    atrasadosList.forEach(c=>{
+      html += ticketHTML(c, pos++, true);
+    });
+  }
+  if(ativosList.length){
+    html += `<div class="queue-section-label">Fila ativa (${ativosList.length})</div>`;
+    ativosList.forEach(c=>{
+      html += ticketHTML(c, pos++, false);
+    });
+  }
+  if(concluidosList.length){
+    html += `<div class="queue-section-label" style="color:var(--green)">&#10003; Concluídos (${concluidosList.length})</div>`;
+    concluidosList.forEach(c=>{
+      html += ticketHTML(c, pos++, false);
+    });
+  }
+
+  list.innerHTML = html;
+}
+
+function ticketHTML(c, pos, isAtrasado){
+  const statusOpts = ['pendente','em_atendimento','concluido']
+    .map(s=>`<option value="${s}" ${c.status===s?'selected':''}>${s.replace('_',' ')}</option>`).join('');
+  const posClass = isAtrasado ? 'atrasado-pos' : (c.status==='em_atendimento'?'active-pos':'');
+  return `
+  <div class="ticket ${c.atrasado?'atrasado':c.status}" id="tc-${c.id}">
+    <div class="ticket-top">
+      <div class="pos-badge ${posClass}">${pos}</div>
+      <div class="ticket-content">
+        <div class="ticket-id">${esc(c.sysid)}</div>
+        <div class="ticket-title">${esc(c.title)}</div>
+        ${c.desc?`<div class="ticket-desc">${esc(c.desc).slice(0,120)}${c.desc.length>120?'…':''}</div>`:''}
+      </div>
+      <div class="ticket-actions">
+        <button class="btn-ghost btn-icon" onclick="viewTicket('${c.id}')" title="Ver detalhes">&#9432;</button>
+        <button class="btn-ghost btn-icon btn-danger" onclick="if(confirm('Remover chamado?'))deleteTicket('${c.id}')" title="Remover">&#10005;</button>
+      </div>
+    </div>
+    <div class="ticket-meta">
+      ${c.atrasado?`<span class="tag tag-atrasado">&#9650; atrasado</span>`:''}
+      <span class="tag tag-${c.prioridade}">${c.prioridade}</span>
+      <select class="status-sel" onchange="updateTicketStatus('${c.id}',this.value)">${statusOpts}</select>
+      <button class="btn-ghost btn-sm" onclick="moveTicket('${c.id}',-1)" title="Subir">&#8593;</button>
+      <button class="btn-ghost btn-sm" onclick="moveTicket('${c.id}',1)"  title="Descer">&#8595;</button>
+      <span class="ticket-ts">${fmtTs(c.dataCriacao)}</span>
+    </div>
+  </div>`;
+}
+
+function viewTicket(id){
+  const c = chamados.find(c=>c.id===id);
+  if(!c) return;
+  document.getElementById('v-sysid').textContent    = c.sysid;
+  document.getElementById('v-title').textContent    = c.title;
+  document.getElementById('v-desc').textContent     = c.desc||'';
+  document.getElementById('v-desc-wrap').style.display = c.desc?'':'none';
+  document.getElementById('v-prior').innerHTML      = `<span class="tag tag-${c.prioridade}">${c.prioridade}</span>`;
+  document.getElementById('v-status').innerHTML     = `<span class="tag tag-${c.status}">${c.status.replace('_',' ')}</span>`;
+  document.getElementById('v-created').textContent  = fmtTs(c.dataCriacao);
+  document.getElementById('v-queue-date').textContent = fmtDate(c.dataFila);
+  document.getElementById('v-atrasado-warn').style.display = c.atrasado?'':'none';
+  document.getElementById('v-delete').onclick = ()=>{ if(confirm('Excluir chamado '+c.sysid+'?')) deleteTicket(id); };
+  document.getElementById('modal-view').classList.add('open');
+}
+
+// ═══════════════════════════════════════════════
+//  TAREFAS
+// ═══════════════════════════════════════════════
+function addTask(){
+  const text = document.getElementById('task-input').value.trim();
+  if(!text) return;
+  tarefas.unshift({id:uid(),text,cat:document.getElementById('task-cat').value,done:false,ts:new Date().toISOString()});
+  document.getElementById('task-input').value='';
+  persist(); renderTarefas();
+}
+function toggleTask(id){
+  const t=tarefas.find(t=>t.id===id);
+  if(t){t.done=!t.done;persist();renderTarefas();}
+}
+function deleteTask(id){
+  tarefas=tarefas.filter(t=>t.id!==id);
+  persist();renderTarefas();
+}
+function clearDoneTasks(){
+  tarefas=tarefas.filter(t=>!t.done);
+  persist();renderTarefas();
+}
+
+const catTag={geral:'tag-normal',suporte:'tag-em_atendimento',estudo:'tag-concluido',pessoal:'tag-baixa'};
+
+function renderTarefas(){
+  const list=document.getElementById('task-list');
+  const done=tarefas.filter(t=>t.done).length;
+  document.getElementById('task-statusbar').innerHTML=`
+    <span class="sb-stat">Pendentes <span class="sb-val">${tarefas.length-done}</span></span>
+    <span class="sb-stat">Concluídas <span class="sb-val">${done}</span></span>
+    <span class="sb-stat">Total <span class="sb-val">${tarefas.length}</span></span>
+  `;
+  if(!tarefas.length){
+    list.innerHTML=`<div class="empty"><div class="empty-glyph">[_]</div>Nenhuma tarefa</div>`;return;
+  }
+  list.innerHTML=tarefas.map(t=>`
+    <div class="task ${t.done?'done':''}">
+      <input type="checkbox" ${t.done?'checked':''} onchange="toggleTask('${t.id}')"/>
+      <div class="task-body">
+        <div class="task-text">${esc(t.text)}</div>
+        <div class="task-meta"><span class="tag ${catTag[t.cat]||'tag-normal'}">${t.cat}</span></div>
+      </div>
+      <button class="btn-ghost btn-icon btn-danger" onclick="deleteTask('${t.id}')">&#10005;</button>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════════
+//  ANOTAÇÕES
+// ═══════════════════════════════════════════════
+function addNota(){
+  const text=document.getElementById('nota-input').value.trim();
+  if(!text) return;
+  notas.unshift({id:uid(),text,ts:new Date().toISOString()});
+  document.getElementById('nota-input').value='';
+  persist();renderNotas();
+}
+function deleteNota(id){
+  notas=notas.filter(n=>n.id!==id);
+  persist();renderNotas();
+}
+
+function renderNotas(){
+  const list=document.getElementById('nota-list');
+  document.getElementById('nota-statusbar').innerHTML=`<span class="sb-stat">Total <span class="sb-val">${notas.length}</span></span>`;
+  if(!notas.length){
+    list.innerHTML=`<div class="empty"><div class="empty-glyph">[*]</div>Nenhuma anotação</div>`;return;
+  }
+  list.innerHTML=notas.map(n=>`
+    <div class="nota">
+      <div class="nota-header">
+        <span class="nota-ts">${fmtTs(n.ts)}</span>
+        <button class="btn-ghost btn-icon btn-danger" onclick="deleteNota('${n.id}')">&#10005;</button>
+      </div>
+      <div class="nota-text">${esc(n.text)}</div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════════
+//  HISTÓRICO
+// ═══════════════════════════════════════════════
+function renderHistorico(){
+  const list=document.getElementById('hist-list');
+  const q=(document.getElementById('hist-search').value||'').toLowerCase();
+  const d=document.getElementById('hist-date').value;
+
+  let sorted=[...chamados].sort((a,b)=>new Date(b.dataCriacao)-new Date(a.dataCriacao));
+  if(q) sorted=sorted.filter(c=>c.sysid.toLowerCase().includes(q)||c.title.toLowerCase().includes(q));
+  if(d) sorted=sorted.filter(c=>c.dataCriacao.startsWith(d)||c.dataFila===d);
+
+  document.getElementById('hist-statusbar').innerHTML=
+    `<span class="sb-stat">Exibindo <span class="sb-val">${sorted.length}</span></span>
+     <span class="sb-stat">Total de chamados <span class="sb-val">${chamados.length}</span></span>`;
+
+  if(!sorted.length){
+    list.innerHTML=`<div class="empty"><div class="empty-glyph">[/]</div>Nenhum registro encontrado</div>`;return;
+  }
+
+  list.innerHTML=sorted.map(c=>`
+    <div class="hist-card" onclick="viewTicket('${c.id}')" style="cursor:pointer">
+      <div class="hist-date">${fmtDate(c.dataFila)}</div>
+      <div class="hist-body-text">
+        <div class="hist-id">${esc(c.sysid)}</div>
+        <div class="hist-title">${esc(c.title)}</div>
+      </div>
+      <span class="tag tag-${c.status}" style="flex-shrink:0">${c.status.replace('_',' ')}</span>
+      ${c.atrasado?`<span class="tag tag-atrasado" style="flex-shrink:0">atrasado</span>`:''}
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════════
+//  MODAL UTILS
+// ═══════════════════════════════════════════════
+function closeModal(id){
+  document.getElementById(id).classList.remove('open');
+}
+document.querySelectorAll('.overlay').forEach(el=>{
+  el.addEventListener('click',e=>{ if(e.target===el) el.classList.remove('open'); });
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') document.querySelectorAll('.overlay.open').forEach(el=>el.classList.remove('open'));
+  if(e.key==='Enter'&&e.ctrlKey&&document.activeElement===document.getElementById('nota-input')) addNota();
+  if(e.key==='Enter'&&document.activeElement===document.getElementById('m-title')) saveTicket();
+});
+
+// ═══════════════════════════════════════════════
+//  RENDER ALL
+// ═══════════════════════════════════════════════
+function renderAll(){
+  renderFila();
+  renderTarefas();
+  renderNotas();
+  renderHistorico();
+}
+
+// ═══════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════
+const carried = runCarryForward();
+renderAll();
+if(carried > 0){
+  // small notification
+  setTimeout(()=>{
+    const msg = document.createElement('div');
+    msg.style.cssText='position:fixed;bottom:20px;right:20px;background:#3d1a00;border:1px solid #7a3800;color:#ff8c40;font-family:var(--mono);font-size:12px;padding:10px 16px;border-radius:3px;z-index:999;transition:opacity .5s';
+    msg.textContent = '⚠ '+carried+' chamado'+(carried>1?'s foram adicionados':' foi adicionado')+' como atrasado'+(carried>1?'s':'')+' na fila de hoje.';
+    document.body.appendChild(msg);
+    setTimeout(()=>{msg.style.opacity='0';setTimeout(()=>msg.remove(),600);},4000);
+  },500);
+}
+</script>
+</body>
+</html>
